@@ -1,0 +1,900 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analítico</title>
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Incluir Chart.js desde un CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --bg-color: #F7F9FC;
+            --card-bg-color: #FFFFFF;
+            --text-color: #333;
+            --title-color: #1A202C;
+            --subtitle-color: #718096;
+            --border-color: #E2E8F0;
+            --shadow-color: rgba(0, 0, 0, 0.06);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+        }
+        .main-header {
+            background-color: var(--primary-color);
+            padding: 0;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+        }
+        .main-header h1 {
+            margin: 0;
+            color: #ffffff;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .header-logo {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 30px;
+            padding: 0 30px 30px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        .chart-container {
+            padding: 25px;
+            background-color: var(--card-bg-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px var(--shadow-color);
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        /* Estilos para los elementos desplegables */
+        summary {
+            cursor: pointer;
+            outline: none;
+            display: block; /* Asegura que el summary ocupe todo el ancho */
+        }
+        /* Elimina el margen del h2 dentro del summary para juntarlo con el contenido */
+        summary h2 {
+            margin-bottom: 0;
+        }
+        /* Oculta el marcador de flecha predeterminado */
+        summary::-webkit-details-marker {
+            display: none;
+        }
+        /* Ajustes para contenedores desplegables */
+        .chart-container.is-collapsible {
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+        .chart-container.is-collapsible summary h2 {
+            padding: 25px 25px 0 25px; /* Añade padding solo al título */
+            margin-bottom: 0;
+        }
+        .chart-container.is-collapsible details[open] summary h2 {
+            padding-bottom: 25px; /* Añade padding inferior cuando está abierto */
+        }
+        .chart-container.is-collapsible .chart-body {
+            padding: 0 25px 25px; /* Padding para el contenido */
+        }
+        .chart-container:not(.is-collapsible) .chart-body {
+            margin-top: 20px;
+        }
+        /* Estilos para la nueva sección de notas */
+        .notes-list {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        .notes-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        /* Estilos para la nueva sección de organización */
+        .organization-section {
+            display: flex;
+            gap: 20px;
+            justify-content: space-between;
+        }
+        .org-column {
+            flex: 1;
+            background-color: #fdfdfd;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #eee;
+        }
+        .org-column h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 0;
+            border-bottom: 2px solid #f0f0f0;
+            color: #333;
+        }
+        .project-item, .task-item {
+            background-color: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            transition: all 0.2s ease-in-out;
+        }
+        .project-item:hover, .task-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.06);
+        }
+        .item-header {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 12px;
+        }
+        .item-details {
+            display: block;
+            color: #718096;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .item-details .assignee-info {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .assignee-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: white;
+        }
+        .status-badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-en-progreso { background-color: #feebc8; color: #9c4221; }
+        .status-pendiente { background-color: #bee3f8; color: #2a4365; }
+        .deadline {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        /* Estilos para el tablero de redes sociales */
+        .social-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .social-post {
+            border: 1px solid #e9e9e9;
+            border-radius: 8px;
+            padding: 15px;
+            background: #fff;
+            display: flex;
+            gap: 15px;
+        }
+        .social-post-avatar img {
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+        }
+        .social-post-content {
+            flex: 1;
+        }
+        .social-post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .social-post-header strong {
+            font-size: 15px;
+        }
+        .social-post-header span {
+            font-size: 12px;
+            color: #888;
+        }
+        .social-post-body {
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+        .social-post-actions {
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+            color: #666;
+        }
+        .social-post-actions a {
+            text-decoration: none;
+            color: #666;
+            cursor: pointer;
+        }
+        .social-post-actions a:hover {
+            color: #007bff;
+        }
+        /* Estilos para los tickets de soporte */
+        .tickets-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .ticket-item {
+            border: 1px solid #e9e9e9;
+            border-left-width: 5px;
+            border-radius: 4px;
+            padding: 12px 15px;
+            background: #fff;
+        }
+        .ticket-item.priority-high { border-left-color: #e53e3e; }
+        .ticket-item.priority-media { border-left-color: #dd6b20; }
+        .ticket-item.priority-baja { border-left-color: #38a169; }
+        .ticket-header {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .ticket-details {
+            font-size: 12px;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+        }
+        /* Estilos para el generador de emails */
+        .email-generator {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .email-generator select, .email-generator input, .email-generator textarea {
+            width: 100%;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+        .email-generator textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+        .email-generator label {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 5px;
+            display: block;
+        }
+        .email-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .email-actions button {
+            padding: 10px 15px;
+        }
+        /* Estilos para el creador de formularios */
+        .form-builder-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        #form-preview {
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 20px;
+            background-color: #fcfcfc;
+        }
+        .form-preview-header h3 {
+            margin-top: 0;
+        }
+        .form-question {
+            margin-bottom: 20px;
+        }
+        .form-question label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .form-question input[type="text"], .form-question textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .form-question textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        footer {
+            background-color: var(--card-bg-color); /* Fondo del footer */
+            text-align: center;
+            padding: 20px 40px;
+            margin-top: 40px; /* Más espacio desde el dashboard */
+            font-size: 13px; /* Ligeramente más grande */
+            color: var(--subtitle-color); /* Color consistente */
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+    <!-- Estilos para los títulos de las tarjetas -->
+    <style>
+        .header-purple { color: #8A2BE2; }
+        .header-blue { color: #4682B4; }
+        .header-orange { color: #FF8C00; }
+        .header-teal { color: #20B2AA; }
+        .header-red { color: #DC143C; }
+        .header-green { color: #32CD32; }
+        .header-pink { color: #FF69B4; }
+    </style>
+</head>
+<body>
+    <header class="main-header">
+        <img src="{{ url_for('static', filename='dash.png') }}" alt="Logo Dashboard" class="header-logo">
+    </header>
+    <div class="dashboard-container">
+        <div class="chart-container is-collapsible">
+            <details>
+                <summary>
+                    <h2 class="header-purple">📝 Formularios y Encuestas</h2>
+                </summary>
+                <div class="chart-body">
+                    <div class="form-builder-container">
+                        <div>
+                            <label for="form-template-selector">Selecciona una plantilla de formulario:</label>
+                            <select id="form-template-selector" class="email-generator select">
+                                <option value="">-- Cargar plantilla --</option>
+                            </select>
+                        </div>
+                        <div id="form-preview"></div>
+                    </div>
+                </div>
+            </details>
+        </div>
+        <div class="chart-container is-collapsible">
+            <details>
+                <summary>
+                    <h2 class="header-blue">📧 Campañas de Email</h2>
+                </summary>
+                <div class="chart-body">
+                    <div class="email-generator">
+                        <div>
+                            <label for="template-selector">Selecciona una plantilla:</label>
+                            <select id="template-selector">
+                                <option value="">-- Cargar plantilla --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="email-subject">Asunto:</label>
+                            <input type="text" id="email-subject" placeholder="Asunto del correo">
+                            <label for="email-body" style="margin-top: 10px;">Cuerpo del correo:</label>
+                            <textarea id="email-body" placeholder="Contenido del correo..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </details>
+        </div>
+        <div class="chart-container">
+            <h2 class="header-orange">🎫 Soporte al Cliente</h2>
+            <div class="chart-body">
+                <div class="tickets-container" id="support-tickets-container">
+                    <!-- Los tickets de soporte se insertarán aquí -->
+                </div>
+            </div>
+        </div>
+        <div class="chart-container is-collapsible">
+            <details>
+                <summary>
+                    <h2 class="header-teal">🌐 Tablero de Redes Sociales</h2>
+                </summary>
+                <div class="chart-body">
+                    <div class="social-feed" id="social-feed-container">
+                        <!-- Las publicaciones de redes sociales se insertarán aquí -->
+                    </div>
+                </div>
+            </details>
+        </div>
+        <div class="chart-container">
+            <h2 class="header-red">📋 Organización de Trabajo</h2>
+            <div class="chart-body">
+                <div class="organization-section">
+                    <div class="org-column" id="projects-column">
+                        <!-- Los proyectos se insertarán aquí -->
+                    </div>
+                    <div class="org-column" id="tasks-column">
+                        <!-- Las tareas se insertarán aquí -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="chart-container">
+            <h2 class="header-green">📊 Desglose Semanal</h2>
+            <div class="chart-body">
+                <canvas id="activityChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-container">
+            <h2 class="header-pink">🎯 Reporte de Productividad</h2>
+            <div class="chart-body">
+                <canvas id="productivityChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-container">
+            <h2 class="header-purple">🗒️ Notas Adicionales</h2>
+            <div class="chart-body">
+                <ul class="notes-list" id="notes-container">
+                    <!-- Las notas se insertarán aquí -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Notas: Los datos corresponden a la semana actual. El seguimiento de "Modificaciones" incluye ajustes menores y corrección de errores.</p>
+        <p style="font-size: smaller;">Carlos Manuel Galindo Salazar ©</p>
+    </footer>
+    <script>
+        // Función asíncrona para obtener los datos de nuestra API
+        async function fetchData() {
+            try {
+                const response = await fetch('/api/data');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("No se pudieron obtener los datos:", error);
+            }
+        }
+
+        // Función para renderizar el gráfico
+        async function renderChart() {
+            const data = await fetchData();
+            if (!data) return;
+
+            const ctx = document.getElementById('activityChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'bar', // Tipo de gráfico (barra, línea, pie, etc.)
+                data: {
+                    labels: data.labels,
+                    datasets: data.datasets
+                }, 
+                options: {
+                    // Hacemos que la animación sea un poco más suave
+                    animation: {
+                        duration: 1500,
+                        easing: 'easeInOutQuart'
+                    },
+                    responsive: true,
+                    // Mejoramos el aspecto de las barras
+                    barPercentage: 0.7, // Hace las barras un poco más delgadas
+                    categoryPercentage: 0.8, // Aumenta el espacio entre grupos de barras
+                    // Interacción y tooltips
+                    interaction: {
+                        mode: 'index', // Muestra tooltips para todos los datasets en un punto
+                        intersect: false,
+                    },
+                    scales: {
+                        x: {
+                            stacked: true, // Apila las barras en el eje X
+                            grid: {
+                                display: false, // Oculta la cuadrícula vertical
+                            },
+                        },
+                        y: {
+                            stacked: true, // Apila las barras en el eje Y
+                            beginAtZero: true,
+                            grid: {
+                                color: '#e0e0e0', // Color más suave para la cuadrícula horizontal
+                                borderDash: [2, 4], // Líneas punteadas
+                            },
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true, // Usa círculos en lugar de rectángulos en la leyenda
+                                padding: 20
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Desglose de Actividades por Tipo y Día',
+                            font: {
+                                size: 18
+                            },
+                            padding: {
+                                top: 10,
+                                bottom: 30
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Llamar a la función para que el gráfico se muestre al cargar la página
+        renderChart();
+
+        // --- Script para el Gráfico de Productividad (Dona) ---
+
+        // Función asíncrona para obtener los datos de productividad
+        async function fetchProductivityData() {
+            try {
+                const response = await fetch('/api/productivity_data');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("No se pudieron obtener los datos de productividad:", error);
+            }
+        }
+
+        // Función para renderizar el gráfico de productividad
+        async function renderProductivityChart() {
+            const data = await fetchProductivityData();
+            if (!data) return;
+
+            const ctx = document.getElementById('productivityChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut', // Tipo de gráfico de dona
+                data: data,
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: true,
+                            text: 'Distribución de Actividades Semanales'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Llamar a la función para renderizar el segundo gráfico
+        renderProductivityChart();
+
+        // --- Script para la Sección de Organización de Trabajo ---
+
+        async function fetchOrganizationData() {
+            try {
+                const response = await fetch('/api/work_organization');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("No se pudieron obtener los datos de organización:", error);
+            }
+        }
+
+        function renderOrganizationData(data) {
+            const projectsColumn = document.getElementById('projects-column');
+            const tasksColumn = document.getElementById('tasks-column');
+
+            // Limpiar columnas antes de renderizar
+            projectsColumn.innerHTML = '<h3>Proyectos Activos</h3>';
+            tasksColumn.innerHTML = '<h3>Tareas Pendientes</h3>';
+
+            // Renderizar proyectos
+            data.projects.forEach(project => {
+                const projectDiv = document.createElement('div');
+                projectDiv.className = 'project-item';
+                const statusClass = 'status-' + project.status.toLowerCase().replace(' ', '-');
+                projectDiv.innerHTML = `
+                    <div class="item-header">${project.name}</div>
+                    <div class="item-details">
+                        <span class="deadline">
+                            📅 ${project.deadline}
+                        </span>
+                        <span class="status-badge ${statusClass}">${project.status}</span>
+                    </div>
+                `;
+                projectsColumn.appendChild(projectDiv);
+            });
+
+            // Función para generar un color basado en el nombre del asignado
+            const getAvatarColor = (name) => {
+                let hash = 0;
+                for (let i = 0; i < name.length; i++) {
+                    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+                }
+                const c = (hash & 0x00FFFFFF).toString(16).toUpperCase();
+                return "#" + "00000".substring(0, 6 - c.length) + c;
+            };
+
+            // Función para obtener iniciales
+            const getInitials = (name) => {
+                return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            };
+
+            // Renderizar tareas
+            data.tasks.forEach(task => {
+                const taskDiv = document.createElement('div');
+                taskDiv.className = 'task-item';
+                const statusClass = 'status-' + task.status.toLowerCase().replace(' ', '-');
+                const avatarColor = getAvatarColor(task.assignee);
+                const initials = getInitials(task.assignee);
+
+                taskDiv.innerHTML = `
+                    <div class="item-header">${task.description}</div>
+                    <div class="item-details">
+                        <div class="assignee-info">
+                            <div class="assignee-avatar" style="background-color: ${avatarColor};">${initials}</div>
+                            <span>${task.assignee}</span>
+                        </div>
+                        <span class="status-badge ${statusClass}">${task.status}</span>
+                    </div>
+                `;
+                tasksColumn.appendChild(taskDiv);
+            });
+        }
+
+        // Cargar y renderizar los datos de organización
+        fetchOrganizationData().then(data => renderOrganizationData(data));
+
+        // --- Script para el Tablero de Redes Sociales ---
+
+        async function fetchSocialFeed() {
+            try {
+                const response = await fetch('/api/social_feed');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("No se pudieron obtener los datos del feed social:", error);
+            }
+        }
+
+        function getPlatformIcon(platform) {
+            // En una app real, usaríamos SVGs o una librería de iconos
+            if (platform === 'Twitter') return '🐦';
+            if (platform === 'Facebook') return '👍';
+            return '🌐';
+        }
+
+        function renderSocialFeed(posts) {
+            const feedContainer = document.getElementById('social-feed-container');
+            if (!posts) return;
+
+            posts.forEach(post => {
+                const postElement = document.createElement('div');
+                postElement.className = 'social-post';
+                postElement.innerHTML = `
+                    <div class="social-post-avatar">
+                        <img src="${post.author_avatar}" alt="Avatar">
+                    </div>
+                    <div class="social-post-content">
+                        <div class="social-post-header">
+                            <strong>${post.author}</strong>
+                            <span>${getPlatformIcon(post.platform)} ${post.platform} &middot; ${post.timestamp}</span>
+                        </div>
+                        <div class="social-post-body">
+                            <p>${post.content}</p>
+                        </div>
+                        <div class="social-post-actions">
+                            <a onclick="alert('Funcionalidad de Comentar no implementada')">💬 Comentar (${post.comments})</a>
+                            <a onclick="alert('Funcionalidad de Like no implementada')">❤️ Me gusta (${post.likes})</a>
+                            <a onclick="alert('Funcionalidad de Compartir no implementada')">🔁 Compartir (${post.shares})</a>
+                        </div>
+                    </div>
+                `;
+                feedContainer.appendChild(postElement);
+            });
+        }
+
+        // Cargar y renderizar el feed de redes sociales
+        fetchSocialFeed().then(posts => renderSocialFeed(posts));
+
+        // --- Script para el Módulo de Soporte al Cliente ---
+
+        async function fetchSupportTickets() {
+            try {
+                const response = await fetch('/api/support_tickets');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("No se pudieron obtener los tickets de soporte:", error);
+            }
+        }
+
+        function renderSupportTickets(tickets) {
+            const container = document.getElementById('support-tickets-container');
+            if (!tickets || tickets.length === 0) {
+                container.innerHTML = '<p>No hay tickets activos en este momento. ¡Buen trabajo!</p>';
+                return;
+            }
+
+            tickets.forEach(ticket => {
+                const ticketElement = document.createElement('div');
+                const priorityClass = `priority-${ticket.priority.toLowerCase()}`;
+                ticketElement.className = `ticket-item ${priorityClass}`;
+                
+                ticketElement.innerHTML = `
+                    <div class="ticket-header">${ticket.subject}</div>
+                    <div class="ticket-details">
+                        <span>Cliente: ${ticket.customer_name} | Asignado a: ${ticket.assigned_to}</span>
+                        <span>${ticket.status} &middot; ${ticket.last_update}</span>
+                    </div>
+                `;
+                container.appendChild(ticketElement);
+            });
+        }
+
+        // Cargar y renderizar los tickets de soporte
+        fetchSupportTickets().then(tickets => renderSupportTickets(tickets));
+
+        // --- Script para el Módulo de Campañas de Email ---
+
+        async function fetchEmailTemplates() {
+            try {
+                const response = await fetch('/api/email_templates');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("No se pudieron obtener las plantillas de email:", error);
+            }
+        }
+
+        function setupEmailGenerator(templates) {
+            const selector = document.getElementById('template-selector');
+            const subjectInput = document.getElementById('email-subject');
+            const bodyTextarea = document.getElementById('email-body');
+
+            if (!templates) return;
+
+            // Poblar el selector con las plantillas
+            templates.forEach(template => {
+                const option = document.createElement('option');
+                option.value = template.id;
+                option.textContent = template.name;
+                selector.appendChild(option);
+            });
+
+            // Evento para cargar la plantilla seleccionada
+            selector.addEventListener('change', (event) => {
+                const selectedId = event.target.value;
+                const selectedTemplate = templates.find(t => t.id === selectedId);
+                subjectInput.value = selectedTemplate ? selectedTemplate.subject : '';
+                bodyTextarea.value = selectedTemplate ? selectedTemplate.body : '';
+            });
+        }
+
+        // Cargar y configurar el generador de emails
+        fetchEmailTemplates().then(templates => setupEmailGenerator(templates));
+
+        // --- Script para el Módulo de Formularios y Encuestas ---
+
+        async function fetchFormTemplates() {
+            try {
+                const response = await fetch('/api/form_templates');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("No se pudieron obtener las plantillas de formulario:", error);
+            }
+        }
+
+        function renderFormPreview(template) {
+            const previewContainer = document.getElementById('form-preview');
+            if (!template) {
+                previewContainer.innerHTML = '';
+                return;
+            }
+
+            let questionsHTML = '';
+            template.questions.forEach(q => {
+                questionsHTML += `<div class="form-question">`;
+                questionsHTML += `<label for="${q.id}">${q.label}</label>`;
+                switch (q.type) {
+                    case 'text':
+                        questionsHTML += `<input type="text" id="${q.id}" name="${q.id}" disabled>`;
+                        break;
+                    case 'textarea':
+                        questionsHTML += `<textarea id="${q.id}" name="${q.id}" disabled></textarea>`;
+                        break;
+                    case 'rating':
+                        questionsHTML += `<div>⭐ ⭐ ⭐ ⭐ ⭐</div>`; // Simulación visual
+                        break;
+                }
+                questionsHTML += `</div>`;
+            });
+
+            previewContainer.innerHTML = `
+                <div class="form-preview-header">
+                    <h3>${template.title}</h3>
+                    <p>${template.description}</p>
+                </div>
+                ${questionsHTML}
+            `;
+        }
+
+        function setupFormBuilder(templates) {
+            const selector = document.getElementById('form-template-selector');
+            if (!templates) return;
+
+            templates.forEach(template => {
+                const option = document.createElement('option');
+                option.value = template.id;
+                option.textContent = template.name;
+                selector.appendChild(option);
+            });
+
+            selector.addEventListener('change', (event) => {
+                const selectedId = event.target.value;
+                const selectedTemplate = templates.find(t => t.id === selectedId);
+                renderFormPreview(selectedTemplate);
+            });
+        }
+
+        // Cargar y configurar el creador de formularios
+        fetchFormTemplates().then(templates => setupFormBuilder(templates));
+
+        // --- Script para la Sección de Notas Adicionales ---
+
+        async function fetchNotes() {
+            try {
+                const response = await fetch('/api/notes');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return await response.json();
+            } catch (error)
+ {
+                console.error("No se pudieron obtener las notas:", error);
+            }
+        }
+
+        function renderNotes(notes) {
+            const container = document.getElementById('notes-container');
+            if (!notes || notes.length === 0) {
+                container.innerHTML = '<li>No hay notas disponibles.</li>';
+                return;
+            }
+
+            container.innerHTML = notes.map(note => `<li>${note.nota}</li>`).join('');
+        }
+
+        // Cargar y renderizar las notas
+        fetchNotes().then(notes => renderNotes(notes));
+    </script>
+</body>
+</html>
